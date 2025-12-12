@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Коммуналка — 3 квартиры</title>
+<style>
+:root{
+  --hot:#e53935;
+  --cold:#1e88e5;
+  --drain:#6d4c41;
+  --el:#f9a825;
+  --card:#f6f6f7;
+  --bg:#ffffff;
+  --text:#111111;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,system-ui,Segoe UI,Roboto,Arial;margin:16px;background:var(--bg);color:var(--text)}
+h1{margin:0 0 12px;text-align:center;font-size:22px}
+h2{margin:0 0 10px;font-size:18px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin:12px 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:13px}
+input{
+  width:100%;padding:10px;font-size:16px;
+  border-radius:12px;border:1px solid #cfcfcf;background:#fff
+}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+button{
+  width:100%;padding:13px;border-radius:16px;border:0;
+  font-size:16px;background:#111;color:#fff
+}
+button.secondary{background:#e9e9ea;color:#111}
+.hint{font-size:13px;color:#555;margin-top:8px}
+.bad{color:#b00020}
+.service{font-size:16px}
+.hot{color:var(--hot)} .cold{color:var(--cold)} .drain{color:var(--drain)} .el{color:var(--el)}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.06)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.total{font-weight:800;font-size:18px}
+.pillbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.pill{
+  padding:10px 8px;border-radius:14px;border:1px solid #d6d6d7;background:#fff;
+  text-align:center;font-size:14px
+}
+.pill.active{border-color:#111;background:#111;color:#fff}
+.hidden{display:none}
+.small{font-size:12px;color:#666}
+</style>
+</head>
+
+<body>
+<h1>🏠 Коммуналка (3 квартиры)</h1>
+
+<div class="card">
+  <h2>Тарифы</h2>
+  <div class="row">
+    <div><label class="hot">🔥 Тариф ГВ (руб/м³)</label><input id="tHot" inputmode="decimal" value="312.50"></div>
+    <div><label class="cold">❄️ Тариф ХВ (руб/м³)</label><input id="tCold" inputmode="decimal" value="65.77"></div>
+    <div><label class="drain">🚰 Тариф водоотвод (руб/м³)</label><input id="tDrain" inputmode="decimal" value="51.62"></div>
+    <div><label class="el">⚡ Тариф эл. (руб/кВт·ч)</label><input id="tEl" inputmode="decimal" value="7.87"></div>
+  </div>
+  <div class="hint">Водоотвод = (расход ГВ + расход ХВ). Тарифы сохраняются на устройстве.</div>
+</div>
+
+<div class="card">
+  <h2>Выбор квартиры</h2>
+  <div class="pillbar">
+    <div class="pill active" id="pill1" onclick="showApt(1)">Квартира 1</div>
+    <div class="pill" id="pill2" onclick="showApt(2)">Квартира 2</div>
+    <div class="pill" id="pill3" onclick="showApt(3)">Квартира 3</div>
+  </div>
+  <div class="btnrow">
+    <button class="secondary" onclick="calcAll()">Посчитать все квартиры</button>
+    <button class="secondary" onclick="resetAll()">Сбросить сохранённые</button>
+  </div>
+  <div class="hint small" id="tariffHint"></div>
+</div>
+
+<!-- Apartment 1 -->
+<div class="card" id="apt1">
+  <h2>Квартира 1</h2>
+  <div class="hint" id="hint1"></div>
+  <div class="row">
+    <div><label class="hot">🔥 ГВ (пред.)</label><input id="a1PrevHot" inputmode="decimal" placeholder="например 860"></div>
+    <div><label class="hot">🔥 ГВ (тек.)</label><input id="a1CurrHot" inputmode="decimal" placeholder="например 869"></div>
+
+    <div><label class="cold">❄️ ХВ (пред.)</label><input id="a1PrevCold" inputmode="decimal" placeholder="например 40"></div>
+    <div><label class="cold">❄️ ХВ (тек.)</label><input id="a1CurrCold" inputmode="decimal" placeholder="например 49"></div>
+
+    <div><label class="el">⚡ Эл. (пред.)</label><input id="a1PrevEl" inputmode="decimal" placeholder="например 17352"></div>
+    <div><label class="el">⚡ Эл. (тек.)</label><input id="a1CurrEl" inputmode="decimal" placeholder="например 17435"></div>
+  </div>
+  <div class="btnrow">
+    <button onclick="calcApt(1)">Посчитать квартиру 1</button>
+    <button class="secondary" onclick="useLastAsPrev(1)">Подставить пред. из сохранённых</button>
+  </div>
+  <div class="card" id="res1" style="display:none; margin-top:12px;">
+    <div class="hint" id="warn1"></div>
+    <table>
+      <tr><td class="hot service">🔥 Горячая вода</td><td id="r1Hot"></td></tr>
+      <tr><td class="cold service">❄️ Холодная вода</td><td id="r1Cold"></td></tr>
+      <tr><td class="drain service">🚰 Водоотвод</td><td id="r1Drain"></td></tr>
+      <tr><td class="el service">⚡ Электричество</td><td id="r1El"></td></tr>
+      <tr><td class="total">Итого</td><td class="total" id="r1Total"></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Apartment 2 -->
+<div class="card hidden" id="apt2">
+  <h2>Квартира 2</h2>
+  <div class="hint" id="hint2"></div>
+  <div class="row">
+    <div><label class="hot">🔥 ГВ (пред.)</label><input id="a2PrevHot" inputmode="decimal"></div>
+    <div><label class="hot">🔥 ГВ (тек.)</label><input id="a2CurrHot" inputmode="decimal"></div>
+
+    <div><label class="cold">❄️ ХВ (пред.)</label><input id="a2PrevCold" inputmode="decimal"></div>
+    <div><label class="cold">❄️ ХВ (тек.)</label><input id="a2CurrCold" inputmode="decimal"></div>
+
+    <div><label class="el">⚡ Эл. (пред.)</label><input id="a2PrevEl" inputmode="decimal"></div>
+    <div><label class="el">⚡ Эл. (тек.)</label><input id="a2CurrEl" inputmode="decimal"></div>
+  </div>
+  <div class="btnrow">
+    <button onclick="calcApt(2)">Посчитать квартиру 2</button>
+    <button class="secondary" onclick="useLastAsPrev(2)">Подставить пред. из сохранённых</button>
+  </div>
+  <div class="card" id="res2" style="display:none; margin-top:12px;">
+    <div class="hint" id="warn2"></div>
+    <table>
+      <tr><td class="hot service">🔥 Горячая вода</td><td id="r2Hot"></td></tr>
+      <tr><td class="cold service">❄️ Холодная вода</td><td id="r2Cold"></td></tr>
+      <tr><td class="drain service">🚰 Водоотвод</td><td id="r2Drain"></td></tr>
+      <tr><td class="el service">⚡ Электричество</td><td id="r2El"></td></tr>
+      <tr><td class="total">Итого</td><td class="total" id="r2Total"></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Apartment 3 -->
+<div class="card hidden" id="apt3">
+  <h2>Квартира 3</h2>
+  <div class="hint" id="hint3"></div>
+  <div class="row">
+    <div><label class="hot">🔥 ГВ (пред.)</label><input id="a3PrevHot" inputmode="decimal"></div>
+    <div><label class="hot">🔥 ГВ (тек.)</label><input id="a3CurrHot" inputmode="decimal"></div>
+
+    <div><label class="cold">❄️ ХВ (пред.)</label><input id="a3PrevCold" inputmode="decimal"></div>
+    <div><label class="cold">❄️ ХВ (тек.)</label><input id="a3CurrCold" inputmode="decimal"></div>
+
+    <div><label class="el">⚡ Эл. (пред.)</label><input id="a3PrevEl" inputmode="decimal"></div>
+    <div><label class="el">⚡ Эл. (тек.)</label><input id="a3CurrEl" inputmode="decimal"></div>
+  </div>
+  <div class="btnrow">
+    <button onclick="calcApt(3)">Посчитать квартиру 3</button>
+    <button class="secondary" onclick="useLastAsPrev(3)">Подставить пред. из сохранённых</button>
+  </div>
+  <div class="card" id="res3" style="display:none; margin-top:12px;">
+    <div class="hint" id="warn3"></div>
+    <table>
+      <tr><td class="hot service">🔥 Горячая вода</td><td id="r3Hot"></td></tr>
+      <tr><td class="cold service">❄️ Холодная вода</td><td id="r3Cold"></td></tr>
+      <tr><td class="drain service">🚰 Водоотвод</td><td id="r3Drain"></td></tr>
+      <tr><td class="el service">⚡ Электричество</td><td id="r3El"></td></tr>
+      <tr><td class="total">Итого</td><td class="total" id="r3Total"></td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card" id="grand" style="display:none;">
+  <h2>Общий итог по 3 квартирам</h2>
+  <table>
+    <tr><td>Квартира 1</td><td id="g1"></td></tr>
+    <tr><td>Квартира 2</td><td id="g2"></td></tr>
+    <tr><td>Квартира 3</td><td id="g3"></td></tr>
+    <tr><td class="total">Итого</td><td class="total" id="gTotal"></td></tr>
+  </table>
+  <div class="hint">Итог считается из последних расчётов каждой квартиры.</div>
+</div>
+
+<script>
+const KEY_READ = (n) => "last_readings_apt_" + n;
+const KEY_TAR = "tariffs_v1";
+
+const $ = (id) => document.getElementById(id);
+
+function toNum(v){
+  const s = String(v ?? "").trim().replace(",", ".");
+  const x = Number(s);
+  return Number.isFinite(x) ? x : NaN;
+}
+function fmtMoney(n){
+  if(!Number.isFinite(n)) return "—";
+  return n.toFixed(2).replace(".", ",") + " ₽";
+}
+function fmt(n){
+  if(!Number.isFinite(n)) return "—";
+  return n.toFixed(2).replace(".", ",");
+}
+
+function saveTariffs(){
+  const data = {
+    hot: toNum($("tHot").value),
+    cold: toNum($("tCold").value),
+    drain: toNum($("tDrain").value),
+    el: toNum($("tEl").value),
+    savedAt: Date.now()
+  };
+  if([data.hot,data.cold,data.drain,data.el].some(x => !Number.isFinite(x))) return;
+  localStorage.setItem(KEY_TAR, JSON.stringify(data));
+  setTariffHint(data);
+}
+function loadTariffs(){
+  const raw = localStorage.getItem(KEY_TAR);
+  if(!raw) { setTariffHint(null); return; }
+  try{
+    const t = JSON.parse(raw);
+    if(Number.isFinite(t.hot)) $("tHot").value = t.hot;
+    if(Number.isFinite(t.cold)) $("tCold").value = t.cold;
+    if(Number.isFinite(t.drain)) $("tDrain").value = t.drain;
+    if(Number.isFinite(t.el)) $("tEl").value = t.el;
+    setTariffHint(t);
+  }catch{ setTariffHint(null); }
+}
+function setTariffHint(t){
+  const el = $("tariffHint");
+  if(!t || !t.savedAt){ el.textContent = ""; return; }
+  const dt = new Date(t.savedAt);
+  el.textContent = "Тарифы сохранены: " + dt.toLocaleString("ru-RU");
+}
+
+["tHot","tCold","tDrain","tEl"].forEach(id=>{
+  $(id).addEventListener("change", saveTariffs);
+  $(id).addEventListener("blur", saveTariffs);
+});
+
+function loadLast(n){
+  const raw = localStorage.getItem(KEY_READ(n));
+  if(!raw) return null;
+  try{ return JSON.parse(raw); } catch { return null; }
+}
+function setHint(n, last){
+  const el = $("hint"+n);
+  if(!last){ el.textContent = "Сохранённых показаний для этой квартиры нет."; return; }
+  const dt = last.savedAt ? new Date(last.savedAt) : null;
+  el.textContent = `Сохранено: ГВ ${last.hot}, ХВ ${last.cold}, эл. ${last.el}` + (dt ? ` (${dt.toLocaleString("ru-RU")})` : "");
+}
+function useLastAsPrev(n){
+  const last = loadLast(n);
+  if(!last) { setHint(n, null); return; }
+  $("a"+n+"PrevHot").value = last.hot;
+  $("a"+n+"PrevCold").value = last.cold;
+  $("a"+n+"PrevEl").value = last.el;
+  setHint(n, last);
+}
+function saveLast(n, currHot, currCold, currEl){
+  const data = { hot: currHot, cold: currCold, el: currEl, savedAt: Date.now() };
+  localStorage.setItem(KEY_READ(n), JSON.stringify(data));
+  setHint(n, data);
+}
+
+function readTariffs(){
+  const th = toNum($("tHot").value);
+  const tc = toNum($("tCold").value);
+  const td = toNum($("tDrain").value);
+  const te = toNum($("tEl").value);
+  if([th,tc,td,te].some(x => !Number.isFinite(x))) return null;
+  return {th,tc,td,te};
+}
+
+function calcApt(n){
+  const t = readTariffs();
+  const warn = $("warn"+n);
+  warn.textContent = "";
+  warn.className = "hint";
+  if(!t){
+    warn.textContent = "Заполни тарифы корректными числами.";
+    warn.className = "hint bad";
+    $("res"+n).style.display = "block";
+    return;
+  }
+
+  const prevHot = toNum($("a"+n+"PrevHot").value);
+  const currHot = toNum($("a"+n+"CurrHot").value);
+  const prevCold = toNum($("a"+n+"PrevCold").value);
+  const currCold = toNum($("a"+n+"CurrCold").value);
+  const prevEl = toNum($("a"+n+"PrevEl").value);
+  const currEl = toNum($("a"+n+"CurrEl").value);
+
+  const nums = [prevHot,currHot,prevCold,currCold,prevEl,currEl];
+  if(nums.some(x => !Number.isFinite(x))){
+    warn.textContent = "Заполни все показания корректными числами.";
+    warn.className = "hint bad";
+    $("res"+n).style.display = "block";
+    return;
+  }
+
+  const cHot = currHot - prevHot;
+  const cCold = currCold - prevCold;
+  const cEl = currEl - prevEl;
+  const cDrain = cHot + cCold;
+
+  if(cHot < 0 || cCold < 0 || cEl < 0){
+    warn.textContent = "Внимание: где-то текущие показания меньше предыдущих. Проверь ввод.";
+    warn.className = "hint bad";
+  }
+
+  const sHot = cHot * t.th;
+  const sCold = cCold * t.tc;
+  const sDrain = cDrain * t.td;
+  const sEl = cEl * t.te;
+  const total = sHot + sCold + sDrain + sEl;
+
+  $("r"+n+"Hot").textContent = `${fmtMoney(sHot)}  (расход ${fmt(cHot)} м³)`;
+  $("r"+n+"Cold").textContent = `${fmtMoney(sCold)} (расход ${fmt(cCold)} м³)`;
+  $("r"+n+"Drain").textContent = `${fmtMoney(sDrain)} (расход ${fmt(cDrain)} м³)`;
+  $("r"+n+"El").textContent = `${fmtMoney(sEl)} (расход ${fmt(cEl)} кВт·ч)`;
+  $("r"+n+"Total").textContent = fmtMoney(total);
+
+  $("res"+n).style.display = "block";
+
+  saveLast(n, currHot, currCold, currEl);
+  localStorage.setItem("last_total_apt_"+n, String(total));
+  updateGrand();
+}
+
+function updateGrand(){
+  const raw1 = localStorage.getItem("last_total_apt_1");
+  const raw2 = localStorage.getItem("last_total_apt_2");
+  const raw3 = localStorage.getItem("last_total_apt_3");
+
+  const t1 = raw1 === null ? NaN : Number(raw1);
+  const t2 = raw2 === null ? NaN : Number(raw2);
+  const t3 = raw3 === null ? NaN : Number(raw3);
+
+  const hasAny = [raw1,raw2,raw3].some(x => x !== null);
+  if(!hasAny){ $("grand").style.display="none"; return; }
+
+  $("g1").textContent = Number.isFinite(t1) ? fmtMoney(t1) : "—";
+  $("g2").textContent = Number.isFinite(t2) ? fmtMoney(t2) : "—";
+  $("g3").textContent = Number.isFinite(t3) ? fmtMoney(t3) : "—";
+
+  let sum = 0;
+  [t1,t2,t3].forEach(x => { if(Number.isFinite(x)) sum += x; });
+  $("gTotal").textContent = fmtMoney(sum);
+
+  $("grand").style.display="block";
+}
+
+function calcAll(){
+  [1,2,3].forEach(n=>{
+    const ph = toNum($("a"+n+"PrevHot").value);
+    const ch = toNum($("a"+n+"CurrHot").value);
+    const pc = toNum($("a"+n+"PrevCold").value);
+    const cc = toNum($("a"+n+"CurrCold").value);
+    const pe = toNum($("a"+n+"PrevEl").value);
+    const ce = toNum($("a"+n+"CurrEl").value);
+    const ok = [ph,ch,pc,cc,pe,ce].every(Number.isFinite);
+    if(ok) calcApt(n);
+  });
+  updateGrand();
+}
+
+function resetAll(){
+  if(!confirm("Удалить сохранённые показания и тарифы?")) return;
+  [1,2,3].forEach(n=>{
+    localStorage.removeItem(KEY_READ(n));
+    localStorage.removeItem("last_total_apt_"+n);
+    ["PrevHot","PrevCold","PrevEl","CurrHot","CurrCold","CurrEl"].forEach(s=>{
+      const el = $("a"+n+s);
+      if(el) el.value = "";
+    });
+    $("res"+n).style.display = "none";
+    setHint(n, null);
+  });
+  localStorage.removeItem(KEY_TAR);
+  setTariffHint(null);
+  updateGrand();
+  alert("Сброшено.");
+}
+
+function showApt(n){
+  [1,2,3].forEach(i=>{
+    $("apt"+i).classList.toggle("hidden", i!==n);
+    $("pill"+i).classList.toggle("active", i===n);
+  });
+}
+
+function init(){
+  loadTariffs();
+  [1,2,3].forEach(n=>{
+    const last = loadLast(n);
+    setHint(n, last);
+    if(last){
+      $("a"+n+"PrevHot").value = last.hot;
+      $("a"+n+"PrevCold").value = last.cold;
+      $("a"+n+"PrevEl").value = last.el;
+    }
+  });
+  updateGrand();
+}
+init();
+</script>
+</body>
+</html>
